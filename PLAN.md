@@ -90,6 +90,12 @@ Known hazards that the port has to mirror deliberately:
   `a * b + c`; clang on macOS arm64 does, so the current C++ there already
   differs from x64 by an ulp. Rust never contracts and will match x64 on every
   platform.
+- `size_t` is 64 bits wide, as on x64. A 32-bit build reads
+  `\begin{alignat}{n}` into a 32-bit `size_t` that saturates, and `2 * n`
+  wraps at 2^32 instead, so for `n` of 2^31 or more the 32-bit C++ accepts
+  formulas that x64 rejects and the other way around (`c1/array/alignat/half`
+  and `half-plus` in the Win32 pixel test). The engine keeps the x64 result
+  everywhere.
 - Characters are UTF-16 code units, not code points: `ToWide()` in tdesktop
   passes one `wchar_t` per unit on every platform, and lone surrogates reach
   the library.
@@ -240,8 +246,8 @@ Each milestone lands on its own, with its exit check green.
 | M8 | Macro machinery and the rest: `\newcommand`, `\renewcommand`, `\newenvironment`, predefined formulas, partial-mode catch points, line breaking, `\DeclareMathSizes`, `\magnification`, remaining primitives | **done**: every built-in command. `\debug` and `\undebug` exist only in `GRAPHICS_DEBUG` builds, so like the oracle the engine treats them as unknown. The limits of the fork's last fixes are in: wrapper chains of 16, scripts layout depth 96, four `\over` per group, the shared expansion cap, `@{}` work, and refusing a formula that hit any limit. Predefined formulas parse as the C++ start-up parses them, checked against the oracle's `--predefined-cache`. C3 is `tools/corpus_regressions.py`: 428 records that sweep each limit across its threshold and reach each fallback of `FIXES.md`. All 9812 C1, 32 sample, 12 adversarial and 428 C3 records match exactly, and `cargo test` replays all four |
 | M9 | Robustness campaign: fuzzing, differential fuzzing against the oracle in a subprocess, small-stack and budget tests | **mostly done**: `tools/corpus_fuzz.py` generates formulas from the oracle's tables (commands with every argument shape, symbols, predefined formulas, environments, scripts, colors, lengths); 400000 of them over 20 seeds match the oracle exactly, with no C++ crash or hang and no Rust panic. It also found the last unported piece, hexadecimal floats in `valueof()`, now read as MSVC does. C3 sweeps 52 ways of nesting to the depth limit: everything runs on a 256 KiB stack in Release, and `cargo test --release` checks the deepest formulas on 512 KiB, half the Windows GUI thread's 1 MiB. Peak working set over the adversarial and C3 corpora is 14 and 24 MB. Built as `tdesktop_rust` builds (`opt-level='z'` with `package.tmath.opt-level=3`, thin LTO, one codegen unit, `panic='unwind'`) the deepest formulas still fit in 256 KiB, and every record still runs at or below the C++ time (worst ratios: C3 1.00, adversarial 0.91). Left: coverage-guided `cargo fuzz` (Linux or WSL) |
 | M10 | Performance pass | **gate met** (2026-11-27, x64 Release, `cargo` default `opt-level = 3`, best of 20 per record, parse and layout with the result freed, measurement unrecorded on both sides: `microtex_oracle --bench 20` against `tmath_compare --bench 20`). Rust over C++ per record, p50 / p90 / max: C1 0.06 / 0.14 / 0.70, samples 0.26 / 0.44 / 0.51, adversarial 0.46 / 0.66 / 0.74, C3 0.16 / 0.72 / 0.95. Every adversarial input is faster in Rust; the slowest, 32K of `\frac`, takes 4.3 ms against 9.4 ms |
-| M11 | FFI crate (C ABI, `catch_unwind` at every entry, measure callback); C++ replay painter with list validation; display list kept from measuring to rendering; pixel identity test | **mostly done**: `ffi/` (`tmath-c`) declares its interface in `include/tmath.h`: `tmath_layout` measures text runs through a callback, catches panics, and returns a handle with the metrics and the display list, freed by `tmath_free`. Its `abi` module holds the only unsafe code in tmath. `replay/tmath_replay.cpp` checks the whole list and replays it onto any `tex::Graphics2D`, and gives the callback MicroTeX's own text measurement. The oracle built with `-DTMATH_C_LIB` runs that path under `--replay`, and it matches the C++ goldens on all 10633 records of C1, C2, adversarial and C3, measurements and draw calls included. Left: the pixel test against `Graphics2D_qt`, which belongs with the tdesktop switch |
-| M12 | Switch tdesktop over; drop the C++ layout sources from its build (keep fonts); tmath in the `tdesktop_rust` build recipes | Debug and Release builds; a chat and an article with formulas |
+| M11 | FFI crate (C ABI, `catch_unwind` at every entry, measure callback); C++ replay painter with list validation; display list kept from measuring to rendering; pixel identity test | **done**: `ffi/` (`tmath-c`) declares its interface in `include/tmath.h`: `tmath_layout` measures text runs through a callback, catches panics, and returns a handle with the metrics and the display list, freed by `tmath_free`; `tmath_font_file` names the TeX font files. Its `abi` module holds the only unsafe code in tmath. `replay/tmath_replay.cpp` checks the whole list and replays it onto any `tex::Graphics2D`, and gives the callback MicroTeX's own text measurement; it needs only MicroTeX's Qt graphics and font files. The oracle built with `-DTMATH_C_LIB` runs that path under `--replay`, and it matches the C++ goldens on all 10633 records of C1, C2, adversarial and C3, measurements and draw calls included. Pixels (2026-12-03, tdesktop Win32 Debug, offscreen Qt 6, `Graphics2D_qt` painted the way `RenderWithMicrotex` paints, device pixel ratios 1 and 2): all 20656 images byte-equal to MicroTeX's own layout, 62 over the 16M-pixel cap skipped; 272 records refused by both; metrics differ only on the two 32-bit `alignat` records described under Identity |
+| M12 | Switch tdesktop over; drop the C++ layout sources from its build (keep fonts); tmath in the `tdesktop_rust` build recipes | **mostly done** on tdesktop branch `tmath`: prepare.py, the Linux Dockerfile, snapcraft and the macOS packaged workflow build `tmath-c` into `tdesktop_rust` and install `tmath.h` with the replay; cmake_helpers adds `external_tmath` and builds only `graphic_qt.cpp` and the fonts of MicroTeX. Left: Release builds and a chat and an article with formulas on each platform |
 
 M4-M8 are the bulk: about 12k lines of C++ logic (77 atom classes, 19 box
 classes) becoming a similar amount of Rust.
@@ -265,10 +271,10 @@ tmath/
 ```
 
 The build recipes clone this repository without submodules, so no build ever
-sees the C++. After the switch, tdesktop drops its MicroTeX submodule. The
-TTFs move into tdesktop's resources together with their license files
-(Knuth, OFL, dsrom, GPLv3 for the Cyrillic set), and the Qt replay moves into
-`iv/markdown`.
+sees the C++. tdesktop keeps its MicroTeX submodule for the Qt graphics
+(`platform/qt/graphic_qt.cpp`) and the TTFs with their license files, and
+compiles `replay/tmath_replay.cpp`, which the recipes install next to
+`tmath.h`. Moving those into tdesktop itself would let it drop the submodule.
 
 Build the oracle (x64; the reason is in `oracle/CMakeLists.txt`).
 `MICROTEX_ROOT` defaults to the submodule:

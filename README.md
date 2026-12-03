@@ -15,8 +15,10 @@ kept in [NOTICE](NOTICE).
 
 The C interface is [include/tmath.h](include/tmath.h), built by the `tmath-c`
 crate in `ffi/`. [replay/tmath_replay.cpp](replay/tmath_replay.cpp) paints the
-display list through MicroTeX's `Graphics2D` and measures text the way MicroTeX
-does, for hosts that keep MicroTeX's Qt platform code.
+display list with `QPainter` and measures text with Qt, making the calls
+MicroTeX's Qt backend made, and
+[replay/tmath_fonts.qrc](replay/tmath_fonts.qrc) bundles the TeX fonts it
+draws with. A host needs Qt and these files, no MicroTeX code.
 
 See [PLAN.md](PLAN.md) for the design and the milestones, and
 [FIXES.md](FIXES.md) for the fork's fixes this replaces.

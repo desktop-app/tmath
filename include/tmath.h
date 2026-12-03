@@ -123,8 +123,9 @@ int32_t tmath_op(const TMathFormula *formula, size_t index, TMathOp *op);
 
 /*
  * The file of a TeX font, relative to MicroTeX's resource root, as UTF-8
- * without a NUL, or NULL for an id that names no font. MicroTeX opens it
- * with Font::create(file, 1) and draws the font's glyphs at that size.
+ * without a NUL, or NULL for an id that names no font. replay/tmath_fonts.qrc
+ * bundles these files under :/tmath/, and the replay loads a font from there
+ * at one pixel, as MicroTeX's Font::create(file, 1) did.
  */
 const uint8_t *tmath_font_file(int32_t id, size_t *len);
 

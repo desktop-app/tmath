@@ -1,0 +1,36 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+  <!-- The TeX fonts at the tmath_font_file() paths, as :/tmath/res/fonts/... -->
+  <qresource prefix="/tmath/res">
+    <file>fonts/base/cmex10.ttf</file>
+    <file>fonts/base/cmmi10.ttf</file>
+    <file>fonts/base/cmmib10.ttf</file>
+    <file>fonts/euler/eufb10.ttf</file>
+    <file>fonts/euler/eufm10.ttf</file>
+    <file>fonts/latin/bi10.ttf</file>
+    <file>fonts/latin/bx10.ttf</file>
+    <file>fonts/latin/cmr10.ttf</file>
+    <file>fonts/latin/i10.ttf</file>
+    <file>fonts/latin/optional/cmbx10.ttf</file>
+    <file>fonts/latin/optional/cmbxti10.ttf</file>
+    <file>fonts/latin/optional/cmss10.ttf</file>
+    <file>fonts/latin/optional/cmssbx10.ttf</file>
+    <file>fonts/latin/optional/cmssi10.ttf</file>
+    <file>fonts/latin/optional/cmti10.ttf</file>
+    <file>fonts/latin/optional/cmtt10.ttf</file>
+    <file>fonts/latin/r10.ttf</file>
+    <file>fonts/latin/sb10.ttf</file>
+    <file>fonts/latin/sbi10.ttf</file>
+    <file>fonts/latin/si10.ttf</file>
+    <file>fonts/latin/ss10.ttf</file>
+    <file>fonts/latin/tt10.ttf</file>
+    <file>fonts/maths/cmbsy10.ttf</file>
+    <file>fonts/maths/cmsy10.ttf</file>
+    <file>fonts/maths/msam10.ttf</file>
+    <file>fonts/maths/msbm10.ttf</file>
+    <file>fonts/maths/optional/dsrom10.ttf</file>
+    <file>fonts/maths/rsfs10.ttf</file>
+    <file>fonts/maths/special.ttf</file>
+    <file>fonts/maths/stmary10.ttf</file>
+  </qresource>
+</RCC>

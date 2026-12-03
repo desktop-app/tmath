@@ -23,12 +23,12 @@
 //   microtex_oracle --predefined-cache
 //   microtex_oracle --replay [--digest] [--no-boxes] < corpus.jsonl
 //     (built with TMATH_C_LIB: the Rust engine through tmath.h, painted by
-//     tmath::Replay; no box tree)
+//     tmath::Replay of graphics2d_replay.cpp; no box tree)
 #include "dump_tables.h"
 #include "recording.h"
 
 #ifdef TMATH_REPLAY
-#include "tmath_replay.h"
+#include "graphics2d_replay.h"
 #endif // TMATH_REPLAY
 
 #include "latex.h"

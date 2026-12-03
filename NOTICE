@@ -2,6 +2,10 @@ tmath is a port of MicroTeX and includes material from it: font metric
 tables, symbol and Unicode mapping tables, predefined formulas and built-in
 macro definitions. MicroTeX is distributed under the following license.
 
+replay/fonts holds the TeX fonts MicroTeX ships, as the desktop-app fork has
+them, under their own licenses: the license files MicroTeX ships with them are
+in replay/fonts/licences.
+
 https://github.com/NanoMichael/MicroTeX
 
 The MIT License (MIT)

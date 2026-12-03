@@ -467,6 +467,26 @@ mod abi {
         unsafe { op.write(value) };
         1
     }
+
+    /// The file of the TeX font `TMATH_OP_SET_FONT` names, relative to
+    /// MicroTeX's resource root, as UTF-8 without a NUL; NULL for an id that
+    /// names no font.
+    ///
+    /// # Safety
+    ///
+    /// `len` is NULL or writable.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn tmath_font_file(id: i32, len: *mut usize) -> *const u8 {
+        let path = usize::try_from(id)
+            .ok()
+            .and_then(|i| tmath::tables::FONTS.get(i))
+            .map(|info| info.path);
+        if !len.is_null() {
+            // SAFETY: the caller passes NULL or a writable `size_t`.
+            unsafe { *len = path.map_or(0, str::len) };
+        }
+        path.map_or(std::ptr::null(), str::as_ptr)
+    }
 }
 
 #[cfg(test)]
@@ -598,6 +618,15 @@ mod tests {
             );
             assert_eq!(tmath_status(unmeasured), TMATH_INVALID);
             tmath_free(unmeasured);
+            let mut len = 0;
+            let file = tmath_font_file(0, &mut len);
+            let file = std::str::from_utf8(std::slice::from_raw_parts(file, len)).unwrap_or("");
+            assert!(
+                file.starts_with("res/fonts/") && file.ends_with(".ttf"),
+                "{file}"
+            );
+            assert!(tmath_font_file(-1, &mut len).is_null() && len == 0);
+            assert!(tmath_font_file(1000, std::ptr::null_mut()).is_null());
             assert_eq!(tmath_status(std::ptr::null()), TMATH_INVALID);
             assert_eq!(tmath_op_count(std::ptr::null()), 0);
             tmath_free(std::ptr::null_mut());

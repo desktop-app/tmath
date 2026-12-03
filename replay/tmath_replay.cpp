@@ -1,8 +1,10 @@
 #include "tmath_replay.h"
 
-#include "fonts/font_info.h"
 #include "graphic/graphic.h"
 
+#include <map>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -22,12 +24,21 @@ namespace {
 	return std::string(reinterpret_cast<const char*>(text), length);
 }
 
+// One font object per TeX font, kept for the process as FontInfo keeps them.
 [[nodiscard]] const tex::Font *TexFont(int32_t id) {
-	const auto &infos = tex::FontInfo::__infos();
-	if (id < 0 || size_t(id) >= infos.size() || !infos[id]) {
+	static auto mutex = std::mutex();
+	static auto fonts = std::map<int32_t, std::unique_ptr<tex::Font>>();
+	auto length = size_t();
+	const auto file = tmath_font_file(id, &length);
+	if (!file) {
 		return nullptr;
 	}
-	return tex::FontInfo::getFont(id);
+	const auto lock = std::lock_guard(mutex);
+	auto &font = fonts[id];
+	if (!font) {
+		font.reset(tex::Font::create(Narrow(file, length), 1.f));
+	}
+	return font.get();
 }
 
 [[nodiscard]] bool Valid(const TMathOp &op) {

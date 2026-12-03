@@ -86,7 +86,7 @@ enum TMathOpKind {
   TMATH_OP_SET_COLOR = 0,        /* color */
   TMATH_OP_SET_STROKE = 1,       /* values: width, miter limit; ints: cap, join */
   TMATH_OP_SET_STROKE_WIDTH = 2, /* values: width */
-  TMATH_OP_SET_FONT = 3,         /* ints: TeX font id, for FontInfo::getFont() */
+  TMATH_OP_SET_FONT = 3,         /* ints: TeX font id, see tmath_font_file() */
   TMATH_OP_TRANSLATE = 4,        /* values: dx, dy */
   TMATH_OP_SCALE = 5,            /* values: sx, sy */
   TMATH_OP_ROTATE = 6,           /* values: angle */
@@ -120,6 +120,13 @@ size_t tmath_op_count(const TMathFormula *formula);
 
 /* Fills op with the op at index; returns 0 when there is none. */
 int32_t tmath_op(const TMathFormula *formula, size_t index, TMathOp *op);
+
+/*
+ * The file of a TeX font, relative to MicroTeX's resource root, as UTF-8
+ * without a NUL, or NULL for an id that names no font. MicroTeX opens it
+ * with Font::create(file, 1) and draws the font's glyphs at that size.
+ */
+const uint8_t *tmath_font_file(int32_t id, size_t *len);
 
 #ifdef __cplusplus
 }
